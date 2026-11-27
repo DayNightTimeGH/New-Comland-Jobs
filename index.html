@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Comland Jobs</title>
+<style>
+:root{--ink:#141414;--paper:#fff;--soft:#f3f3f1;--teal:#17b5a4;--pink:#ff5fa2;--line:#d9d9d6;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+header{display:flex;align-items:center;gap:14px;padding:18px 20px;background:repeating-linear-gradient(90deg,#fff 0 28px,#141414 28px 56px);}
+.logo{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--pink));border:3px solid #fff;flex:none}
+header h1{margin:0;font-size:1.4rem;background:#fff;padding:2px 10px}
+main{max-width:640px;margin:0 auto;padding:22px 18px 60px}
+h2{font-size:1.15rem;margin:30px 0 10px}
+p{margin:0 0 12px}
+.card{border:2px solid var(--ink);padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:10px;border:2px solid var(--ink);background:#fff;border-radius:0}
+button{cursor:pointer;padding:10px 16px;border:2px solid var(--ink);background:var(--ink);color:#fff;margin-top:14px}
+button.alt{background:#fff;color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#msg{min-height:1.5em;font-weight:600}
+.err{color:#b00020}.ok{color:#0a7a6d}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.tiers div{background:var(--soft);padding:10px;text-align:center}
+.tiers b{display:block;font-size:1.2rem}
+.job{border-top:1px solid var(--line);padding:12px 0}
+.job:first-child{border-top:0}
+.job a{word-break:break-all}
+.tag{display:inline-block;padding:1px 8px;font-size:.85rem;font-weight:700;border:2px solid var(--ink)}
+.tag.pending{background:#fff}.tag.approved{background:var(--teal)}.tag.rejected{background:var(--pink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row select{width:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:translateY(1px)}}
+</style>
+</head>
+<body>
+<header><div class="logo" aria-hidden="true"></div><h1>New Comland Jobs</h1></header>
+<main>
+<section id="intro">
+  <h2>Make something for New Comland. Get paid in Colines.</h2>
+  <p>Draw, build, write, film or code something about New Comland, then send us the link. A leader checks it and pays you.</p>
+  <div class="tiers">
+    <div><b>25</b>Small</div><div><b>100</b>Medium</div><div><b>250</b>Large</div>
+  </div>
+  <p>Small is a drawing or a Colandian word idea. Medium is a video, story or map. Large is a game or website. Leaders set the final amount. Your work must be your own and suitable for all ages.</p>
+</section>
+
+<section id="signin" class="card">
+  <h2 style="margin-top:0">Sign in</h2>
+  <p>Use your New Comland account. Don’t have one? Create it on the <a href="https://daynighttimegh.github.io/New-Comland/">main site</a> first.</p>
+  <form id="lf">
+    <label for="u">Username</label><input id="u" autocomplete="username" maxlength="20">
+    <label for="p">Password</label><input id="p" type="password" autocomplete="current-password">
+    <button id="lb">Sign in</button>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <div class="row" style="justify-content:space-between"><p style="margin:0">Signed in as <b id="who"></b></p><button class="alt" id="out" style="margin:0">Sign out</button></div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">Send a link</h2>
+    <form id="sf">
+      <label for="t">What did you make?</label><input id="t" maxlength="80" placeholder="Map of Hynikin at night">
+      <label for="l">Link to it</label><input id="l" type="url" placeholder="https://…">
+      <label for="c">Type</label>
+      <select id="c"><option>Drawing</option><option>Video</option><option>Story or writing</option><option>Map</option><option>Colandian words</option><option>Game or website</option><option>Other</option></select>
+      <button id="sb">Send for review</button>
+    </form>
+  </div>
+
+  <h2>Your submissions</h2>
+  <div id="mine"><p>Nothing sent yet.</p></div>
+
+  <div id="lead" hidden>
+    <h2>Leader queue</h2>
+    <div id="queue"><p>No pending submissions.</p></div>
+  </div>
+</section>
+<p id="msg" role="status"></p>
+</main>
+
+<script>
+(function(){
+var CFG={apiKey:"AIzaSyA3BYA7NtBC9wbIZaPbKsE0bI3vA1xTRgQ",authDomain:"new-comland.firebaseapp.com",projectId:"new-comland",storageBucket:"new-comland.firebasestorage.app",messagingSenderId:"514248941757",appId:"1:514248941757:web:751c975b44a495404e17d4"};
+var DOM="@users.newcomland.example",FB="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+var $=function(i){return document.getElementById(i)},fbp=null,db,me=null,isLeader=false,unsubs=[];
+function say(t,c){var m=$("msg");m.textContent=t||"";m.className=c||""}
+function load(s){return new Promise(function(r,j){var e=document.createElement("script");e.src=s;e.onload=r;e.onerror=j;document.head.appendChild(e)})}
+function ready(){if(!fbp)fbp=load(FB+"app-compat.js").then(function(){return Promise.all([load(FB+"auth-compat.js"),load(FB+"firestore-compat.js")])}).then(function(){firebase.initializeApp(CFG);db=firebase.firestore()}).catch(function(e){fbp=null;throw e});return fbp}
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function sha(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+function when(d){return d&&d.toDate?d.toDate().toLocaleDateString():""}
+
+$("lf").onsubmit=function(e){e.preventDefault();
+  var u=$("u").value.trim(),pw=$("p").value;
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(u)||pw.length<6){say("Enter your New Comland username and password.","err");return}
+  say("Signing in…");$("lb").disabled=true;
+  ready().then(function(){return firebase.auth().signInWithEmailAndPassword(u.toLowerCase()+DOM,pw)})
+  .then(function(){say("")})
+  .catch(function(er){var c=er&&er.code||"";say(/invalid-credential|wrong-password|user-not-found/.test(c)?"Wrong username or password.":"Could not sign in right now ("+(c||"network error")+").","err")})
+  .then(function(){$("lb").disabled=false})};
+
+$("out").onclick=function(){firebase.auth().signOut()};
+
+ready().then(function(){firebase.auth().onAuthStateChanged(function(user){
+  unsubs.forEach(function(f){f()});unsubs=[];
+  if(!user){me=null;$("app").hidden=true;$("signin").hidden=false;$("intro").hidden=false;return}
+  me={uid:user.uid,name:(user.email||"").replace(DOM,"")};
+  isLeader=false;
+  $("who").textContent=me.name;$("signin").hidden=true;$("app").hidden=false;$("lead").hidden=true;
+  watchMine();
+  db.collection("admins").doc(user.uid).get().then(function(s){if(s.exists&&me&&me.uid===user.uid){isLeader=true;$("lead").hidden=false;watchQueue()}}).catch(function(){})})}).catch(function(){say("Could not load sign-in. Check your connection and reload.","err")});
+
+$("sf").onsubmit=function(e){e.preventDefault();
+  var t=$("t").value.trim(),l=$("l").value.trim(),c=$("c").value;
+  if(t.length<3){say("Give your work a short title.","err");return}
+  if(!/^https:\/\/[^\s]+\.[^\s]+$/.test(l)){say("Paste a full link that starts with https://","err");return}
+  $("sb").disabled=true;say("Sending…");
+  sha(l.toLowerCase().replace(/\/+$/,"")).then(function(id){
+    return db.collection("jobSubmissions").doc(id).set({uid:me.uid,username:me.name,title:t,link:l,category:c,status:"pending",amount:0,ts:firebase.firestore.FieldValue.serverTimestamp()})})
+  .then(function(){$("sf").reset();say("Sent. A leader will review it.","ok")})
+  .catch(function(er){say(er&&er.code==="permission-denied"?"Could not send. The link may already have been submitted, or the database rules aren’t set up yet.":"Could not send right now. Try again.","err")})
+  .then(function(){$("sb").disabled=false})};
+
+function watchMine(){
+  unsubs.push(db.collection("jobSubmissions").where("uid","==",me.uid).onSnapshot(function(s){
+    var a=s.docs.map(function(d){return d.data()}).sort(function(x,y){return(y.ts?y.ts.seconds:9e9)-(x.ts?x.ts.seconds:9e9)});
+    $("mine").innerHTML=a.length?a.map(function(j){return'<div class="job"><div class="row"><span class="tag '+j.status+'">'+j.status+'</span><b>'+esc(j.title)+'</b></div><a href="'+esc(j.link)+'" target="_blank" rel="noopener">'+esc(j.link)+'</a><div>'+esc(j.category)+(j.status==="approved"?' · '+j.amount+' Colines':'')+' '+when(j.ts)+'</div></div>'}).join(""):"<p>Nothing sent yet.</p>"},
+    function(){say("Could not load your submissions.","err")}))}
+
+function watchQueue(){
+  unsubs.push(db.collection("jobSubmissions").where("status","==","pending").onSnapshot(function(s){
+    var q=$("queue");
+    if(!s.size){q.innerHTML="<p>No pending submissions.</p>";return}
+    q.innerHTML="";
+    s.docs.forEach(function(d){var j=d.data(),el=document.createElement("div");el.className="job";
+      el.innerHTML='<b>'+esc(j.title)+'</b> by '+esc(j.username)+'<br><a href="'+esc(j.link)+'" target="_blank" rel="noopener">'+esc(j.link)+'</a><div>'+esc(j.category)+'</div><div class="row"><select aria-label="Payout"><option>25</option><option>100</option><option>250</option></select><button class="a">Approve</button><button class="alt r">Reject</button></div>';
+      el.querySelector(".a").onclick=function(){review(d.ref,j,"approved",+el.querySelector("select").value)};
+      el.querySelector(".r").onclick=function(){review(d.ref,j,"rejected",0)};
+      q.appendChild(el)})},
+    function(){say("Could not load the queue.","err")}))}
+
+function review(ref,j,status,amount){
+  var b=db.batch(),FV=firebase.firestore.FieldValue;
+  b.update(ref,{status:status,amount:amount,reviewedBy:me.name});
+  if(status==="approved"){
+    var u=db.collection("users").doc(j.uid);
+    b.update(u,{balance:FV.increment(amount)});
+    b.set(u.collection("ledger").doc(),{delta:amount,reason:("Job: "+j.title).slice(0,100),by:me.name,at:FV.serverTimestamp()})}
+  b.commit().then(function(){say(status==="approved"?"Approved. "+amount+" Colines paid to "+j.username+".":"Rejected.","ok")}).catch(function(){say("Could not save. Nothing was paid.","err")})}
+})();
+</script>
+</body>
+</html>
